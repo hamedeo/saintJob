@@ -109,6 +109,8 @@ def send_telegram_job(job: Job) -> None:
     message = build_message(job)
 
     failures: list[str] = []
+    unavailable_destinations: list[str] = []
+    delivered = 0
 
     for destination in destinations:
         payload: dict[str, Any] = {
@@ -148,10 +150,24 @@ def send_telegram_job(job: Job) -> None:
                     response.text,
                 )
 
+                if (
+                    response.status_code == 403
+                    and "user is deactivated" in str(error_description).casefold()
+                ):
+                    unavailable_destinations.append(
+                        f"{destination['name']}: {error_description}"
+                    )
+                    print(
+                        f"Warning: Telegram {destination['name']} is deactivated. "
+                        "Remove or replace its configured chat ID."
+                    )
+                    continue
+
                 raise TelegramNotificationError(
                     f"{response.status_code}: {error_description}"
                 )
 
+            delivered += 1
             print(
                 "Telegram notification sent to "
                 f"{destination['name']} "
@@ -176,6 +192,9 @@ def send_telegram_job(job: Job) -> None:
                 f"{destination['name']} "
                 f"({destination['chat_id']}): {error}"
             )
+
+    if not delivered:
+        failures.extend(unavailable_destinations)
 
     if failures:
         raise TelegramNotificationError(
