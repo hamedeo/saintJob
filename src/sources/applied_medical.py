@@ -1,9 +1,8 @@
 import math
 
-import requests
-
 from src.models import Job
 from src.sources.base import JobSource
+from src.sources.http import career_session
 
 
 class AppliedMedicalSource(JobSource):
@@ -35,7 +34,7 @@ class AppliedMedicalSource(JobSource):
             config.get("max_pages", 20)
         )
 
-        self.session = requests.Session()
+        self.session = career_session()
 
         self.session.headers.update({
             "User-Agent": "Mozilla/5.0",

@@ -36,6 +36,7 @@ jobs:
         run: python -m playwright install --with-deps chromium
 
       - name: Check career websites
+        id: check-jobs
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_PRIVATE_CHAT_ID: ${{ secrets.TELEGRAM_PRIVATE_CHAT_ID }}
@@ -44,6 +45,7 @@ jobs:
         run: python -m src.main
 
       - name: Commit updated job history
+        if: ${{ !cancelled() && steps.check-jobs.outcome != 'skipped' }}
         run: |
           if git diff --quiet -- data/seen_jobs.json; then
             echo "No job history changes."

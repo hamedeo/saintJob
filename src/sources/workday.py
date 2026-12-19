@@ -1,10 +1,9 @@
 import re
 from urllib.parse import urlparse
 
-import requests
-
 from src.models import Job
 from src.sources.base import JobSource
+from src.sources.http import career_session
 
 
 class WorkdaySource(JobSource):
@@ -18,6 +17,8 @@ class WorkdaySource(JobSource):
         self.site = config["site"]
 
         self.facets = config.get("facets", {})
+        # This POST only searches vacancies and is safe to retry.
+        self.session = career_session(allowed_methods=("POST",))
 
         self.keywords = [
             keyword.strip().casefold()
@@ -39,7 +40,7 @@ class WorkdaySource(JobSource):
         limit = 20
 
         while True:
-            response = requests.post(
+            response = self.session.post(
                 self.api_url,
                 json={
                     "appliedFacets": self.facets,
