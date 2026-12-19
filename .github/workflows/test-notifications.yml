@@ -1,0 +1,32 @@
+name: Test notifications (quick)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - src/notifier.py
+      - src/models.py
+      - tests/test_notifier.py
+      - .github/workflows/test-notifications.yml
+
+permissions:
+  contents: read
+
+jobs:
+  test-notifications:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Install notification dependency
+        run: python -m pip install requests==2.32.4
+
+      - name: Test notification delivery handling
+        run: python -m unittest discover -s tests -p test_notifier.py -v
